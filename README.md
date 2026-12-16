@@ -46,5 +46,6 @@ The released and unpatched builds miss the violation because of three Garuda def
 - `REPORT.md`: the evaluation report submitted with the partner request.
 - `FINDINGS.md`: every finding, with the pinned link and line, expected vs observed, rule class, comparator output, and confidence or limitation.
 - `baseline/PINS.md`: the revisions and sha256 of every binary used.
-- `PROPOSAL.md`, `DEMO-SCRIPT.md`, `STRATEGY-CHANGES.md`: the application deliverables.
+- `runs/semgrep/summary.json`: Semgrep 1.160.0 `--config=auto` on all three revisions.
+- `workers-ingest/`: prototype GitHub webhook ingest on Cloudflare Workers and Queues (local only, not deployed), with an end-to-end test against Garuda Teams.
 - `runs/ORIGINAL-v200-panic.log`: the preserved v2.0.0 crash on cloudflared HEAD (fixed in PR #236).
