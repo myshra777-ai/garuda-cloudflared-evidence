@@ -93,4 +93,4 @@ Today Garuda Teams runs as a Go service on a conventional host. Item 1 has a wor
 - That handoff manifests carry agent reasoning. Live agents recorded no decisions, so Codex resumed from the task, the changed files and the repository.
 - We have no mutual customers requesting this integration at this time.
 
-*The evidence bundle is available on request, with pinned revisions, binary checksums, and released vs patched results side by side.*
+*Evidence: https://github.com/myshra777-ai/garuda-cloudflared-evidence. It has pinned revisions, binary checksums, released vs patched results side by side, the negative results, and `rerun-one-pr.sh`.*
