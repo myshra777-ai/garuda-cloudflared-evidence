@@ -1,0 +1,19 @@
+A: BLOCKED ~/garuda-worktrees/cloudflare-eval/harness/run-live/state/runs/run_105687a7adfa49cb/manifest.json
+Traceback (most recent call last):
+  File "~/garuda-worktrees/cloudflare-eval/harness/handoff_live.py", line 95, in <module>
+    b = orch.execute_run(task="", adapter=codex, resume_manifest_path=a.manifest_path)
+  File "~/garuda-worktrees/harness-notes/harness/runner.py", line 479, in execute_run
+    manifest, resumed_ctx = accept_handoff(
+                            ~~~~~~~~~~~~~~^
+        manifest_path=resume_manifest_path,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        recover_crashed=recover_crashed,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "~/garuda-worktrees/harness-notes/harness/handoff.py", line 302, in accept_handoff
+    raise HandoffError(
+        f"Refusing handoff for manifest with status={manifest.status!r} (not in resumable set)."
+    )
+harness.errors.HandoffError: Refusing handoff for manifest with status='BLOCKED' (not in resumable set).

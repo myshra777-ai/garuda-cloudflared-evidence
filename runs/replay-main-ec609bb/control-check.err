@@ -1,0 +1,16 @@
+🔍 Analyzing Go workspace ~/garuda-worktrees/cloudflare-eval/repos/cf-control...
+   ➕ Also analysed python code: 412 entities, 806 relationships
+   🧭 Build Receipt: lang=go platform=linux/amd64 cgo=on tags=[none] commit=a0033afd6215 graph_fp=0ebddecb385b
+   🏷️  Conditional Build: 260 active file(s), 15 file(s) excluded by build tags/platform
+   Module path: github.com/cloudflare/cloudflared
+
+🔒 Cryptographic Ledger Update:
+   Decision ID: 335492fb-1114-56d8-9548-57c749fd08e0
+   Revision ID: a4756957-02e3-4d4e-b41f-3000083403c0
+   Revision:    #1
+   Receipt SHA: 6c33eaa99360fc01
+   Reproduce:   GOOS=linux GOARCH=amd64 CGO_ENABLED=1 garuda check --target linux/amd64 --cgo=true --commit a0033afd6215 --workspace cf-control
+   Status:      COMMITTED ✓
+   🔗 Run `./garuda explain 335492fb-1114-56d8-9548-57c749fd08e0` to inspect.
+   🧠 Semantic graph saved (3456 entities, 13745 relationships, commit: a0033afd62156f)
+check rc=0

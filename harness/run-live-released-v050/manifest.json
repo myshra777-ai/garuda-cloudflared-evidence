@@ -1,0 +1,38 @@
+{
+  "agent": {
+    "adapter": "claude-cli",
+    "model": "sonnet (Claude Code alias)",
+    "provider": "anthropic"
+  },
+  "attempts_used": 1,
+  "base_commit": "2206516c3b693357d101b9a4b7a1e39c11cc265c",
+  "budget_usage": {
+    "elapsed_seconds": 591.557985530002,
+    "retries_used": 0,
+    "tokens_used": 16503676,
+    "tool_calls_used": 101
+  },
+  "candidate_commit": "2206516c3b693357d101b9a4b7a1e39c11cc265c",
+  "changed_files": [],
+  "constraints": [],
+  "decisions": [],
+  "failures": [
+    "Token budget exceeded (16503676 > 2000000)."
+  ],
+  "garuda": {
+    "briefing_watermark": "",
+    "checkpoint_id": "chk_cf_probe_fallback",
+    "graph_fingerprint": "",
+    "task_id": "gtask_cf_probe_fallback"
+  },
+  "lease_fencing_token": 1,
+  "manifest_digest": "sha256:1e1e325a0e9901e8d4200fe56a2cc074b4eefb2c1297565cbd119e6c35f63994",
+  "pending_work": [],
+  "policy_set_hash": "",
+  "reviewer_signals": [],
+  "run_id": "run_105687a7adfa49cb",
+  "schema_version": 1,
+  "status": "BLOCKED",
+  "task": "In the prechecks package, when the TLS probe's handshake using the post-quantum curve preferences fails, retry the probe once using classical curves only, and record in the probe result which curve set succeeded. Keep the change small, follow the repository's conventions, and add or update a unit test.",
+  "validation": []
+}

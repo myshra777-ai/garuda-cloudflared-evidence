@@ -1,0 +1,16 @@
+🔍 Analyzing Go workspace ~/garuda-worktrees/cloudflare-eval/repos/cf-synthetic-violation...
+   ➕ Also analysed python code: 412 entities, 806 relationships
+   🧭 Build Receipt: lang=go platform=linux/amd64 cgo=on tags=[none] commit=b161c587ca40 graph_fp=8841dcd210ab
+   🏷️  Conditional Build: 260 active file(s), 15 file(s) excluded by build tags/platform
+   Module path: github.com/cloudflare/cloudflared
+
+🔒 Cryptographic Ledger Update:
+   Decision ID: 32fd8498-bfbb-5d1a-9500-9f677cacb566
+   Revision ID: c37c905c-87db-4fa2-b66a-8b3a5dfecc2b
+   Revision:    #1
+   Receipt SHA: 35c6af1d4d09aebe
+   Reproduce:   GOOS=linux GOARCH=amd64 CGO_ENABLED=1 garuda check --target linux/amd64 --cgo=true --commit b161c587ca40 --workspace cf-synthetic-violation
+   Status:      COMMITTED ✓
+   🔗 Run `./garuda explain 32fd8498-bfbb-5d1a-9500-9f677cacb566` to inspect.
+   🧠 Semantic graph saved (3456 entities, 13744 relationships, commit: b161c587ca40ae)
+check rc=0

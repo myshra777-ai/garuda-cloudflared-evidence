@@ -1,0 +1,18 @@
+# Prototype only: never deployed. `wrangler dev --local` runs it, with Queues simulated in-process.
+name = "garuda-teams-edge-ingest"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Where the Garuda Teams server listens. Locally this is teams-server on 127.0.0.1.
+TEAMS_ORIGIN = "http://127.0.0.1:18080"
+
+[[queues.producers]]
+binding = "INGEST"
+queue = "garuda-github-events"
+
+[[queues.consumers]]
+queue = "garuda-github-events"
+max_batch_size = 10
+max_batch_timeout = 1
+max_retries = 5

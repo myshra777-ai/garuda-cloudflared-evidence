@@ -1,0 +1,5 @@
+revision               outcome  policy   net-new  violations
+head                   REVIEW   ALLOW    0        
+synthetic-violation    REVIEW   ALLOW    0        
+control                REVIEW   ALLOW    0        
+full JSON: ~/.cache/gotmp/tmp.UlA5QrGb6x/*.json

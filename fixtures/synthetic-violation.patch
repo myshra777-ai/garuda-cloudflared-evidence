@@ -1,0 +1,40 @@
+From b161c587ca40ae4387397e31b24c26a595e35252 Mon Sep 17 00:00:00 2001
+From: "Garuda demo (synthetic)" <demo@getgaruda.invalid>
+Date: Wed, 16 Dec 2026 09:15:15 +0530
+Subject: [PATCH] SYNTHETIC (Garuda demo, never pushed): hard-code probe curve
+ preferences in prechecks
+
+---
+ prechecks/probes.go | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/prechecks/probes.go b/prechecks/probes.go
+index 907be71d..4ac01d01 100644
+--- a/prechecks/probes.go
++++ b/prechecks/probes.go
+@@ -15,7 +15,6 @@ import (
+ 	"github.com/cloudflare/cloudflared/connection/dialopts"
+ 
+ 	"github.com/cloudflare/cloudflared/connection"
+-	cfdcrypto "github.com/cloudflare/cloudflared/crypto"
+ 	edgedial "github.com/cloudflare/cloudflared/edgediscovery"
+ 	"github.com/cloudflare/cloudflared/edgediscovery/allregions"
+ 	"github.com/cloudflare/cloudflared/features"
+@@ -130,9 +129,11 @@ func probeTLSConfig(caCert string, p connection.Protocol, pqMode features.PostQu
+ 	if len(settings.NextProtos) > 0 {
+ 		cfg.NextProtos = settings.NextProtos
+ 	}
+-	cfg, err = cfdcrypto.TLSConfigWithCurvePreferences(cfg, pqMode)
+-	if err != nil {
+-		return nil, fmt.Errorf("apply curve preferences: %w", err)
++	// Probe with the hybrid post-quantum curve first, falling back to P-256.
++	cfg = cfg.Clone()
++	cfg.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768, tls.CurveP256}
++	if pqMode == features.PostQuantumStrict {
++		cfg.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768}
+ 	}
+ 	return cfg, nil
+ }
+-- 
+2.53.0
+

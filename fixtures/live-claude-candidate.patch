@@ -1,0 +1,639 @@
+From 160e7919d0551c17ca7882de5e19066d4f88d778 Mon Sep 17 00:00:00 2001
+From: Garuda Harness <harness@getgaruda.in>
+Date: Wed, 16 Dec 2026 11:07:25 +0530
+Subject: [PATCH] garuda-harness(run_06f278aae3134154): In the prechecks
+ package, when the TLS probe's handshake usi
+
+---
+ prechecks/checker.go      |  17 +++-
+ prechecks/connectivity.go | 145 +++++++++++++++++++++++++++++
+ prechecks/probes.go       |  77 +++++++++++++---
+ prechecks/probes_test.go  | 188 ++++++++++++++++++++++++++++++++++++--
+ 4 files changed, 403 insertions(+), 24 deletions(-)
+ create mode 100644 prechecks/connectivity.go
+
+diff --git a/prechecks/checker.go b/prechecks/checker.go
+index 85836b48..ffdbe736 100644
+--- a/prechecks/checker.go
++++ b/prechecks/checker.go
+@@ -2,6 +2,7 @@ package prechecks
+ 
+ import (
+ 	"context"
++	"crypto/tls"
+ 	"fmt"
+ 	"slices"
+ 	"time"
+@@ -74,9 +75,21 @@ func Run(ctx context.Context, caCert string, cfg Config, pqMode features.PostQua
+ 
+ 	// Build TLS configs once per protocol, applying the same curve preferences
+ 	// (including post-quantum curves) used by production tunnel connections.
++	// A classical-only fallback config is derived from each one so that a
++	// probe whose post-quantum handshake fails outright (e.g. a middlebox
++	// that cannot parse the larger post-quantum ClientHello) can retry once
++	// with classical curves only.
+ 	quicTLSConfig, quicTLSErr := probeTLSConfig(caCert, connection.QUIC, pqMode)
+ 	http2TLSConfig, http2TLSErr := probeTLSConfig(caCert, connection.HTTP2, pqMode)
+ 
++	var quicClassicalTLSConfig, http2ClassicalTLSConfig *tls.Config
++	if quicTLSErr == nil {
++		quicClassicalTLSConfig = classicalConfig(quicTLSConfig)
++	}
++	if http2TLSErr == nil {
++		http2ClassicalTLSConfig = classicalConfig(http2TLSConfig)
++	}
++
+ 	// 1) Resolve edge addresses. Each ResolvedTarget bundles its addr group
+ 	//    with the DNS CheckResult that labels it, keeping the two in sync.
+ 	var resolvedTargets []ResolvedTarget
+@@ -134,7 +147,7 @@ func Run(ctx context.Context, caCert string, cfg Config, pqMode features.PostQua
+ 			quicCh <- probeAllTargets(ctx, ProbeTypeQUIC, componentUDPConnectivity,
+ 				filteredAddrs, targetLabels,
+ 				func(addr *allregions.EdgeAddr) CheckResult {
+-					return probeQUIC(ctx, quicTLSConfig, runDialers.QUICDialer, addr, log)
++					return probeQUIC(ctx, quicTLSConfig, quicClassicalTLSConfig, runDialers.QUICDialer, addr, log)
+ 				})
+ 		}()
+ 
+@@ -148,7 +161,7 @@ func Run(ctx context.Context, caCert string, cfg Config, pqMode features.PostQua
+ 			http2Ch <- probeAllTargets(ctx, ProbeTypeHTTP2, componentTCPConnectivity,
+ 				filteredAddrs, targetLabels,
+ 				func(addr *allregions.EdgeAddr) CheckResult {
+-					return probeHTTP2(ctx, http2TLSConfig, runDialers.TCPDialer, addr)
++					return probeHTTP2(ctx, http2TLSConfig, http2ClassicalTLSConfig, runDialers.TCPDialer, addr)
+ 				})
+ 		}()
+ 
+diff --git a/prechecks/connectivity.go b/prechecks/connectivity.go
+new file mode 100644
+index 00000000..bd64b097
+--- /dev/null
++++ b/prechecks/connectivity.go
+@@ -0,0 +1,145 @@
++package prechecks
++
++import (
++	"time"
++
++	"github.com/google/uuid"
++
++	"github.com/cloudflare/cloudflared/connection"
++	"github.com/cloudflare/cloudflared/edgediscovery/allregions"
++)
++
++// Status represents the outcome of a single connectivity pre-check.
++type Status int
++
++const (
++	// Pass indicates the check completed successfully.
++	Pass Status = iota
++	// Fail indicates the check did not succeed. Whether this is a hard failure
++	// or a degraded-but-functional state depends on which probe(s) failed — see
++	// Report.hasHardFail and Report.hasWarn.
++	Fail
++	// Skip indicates the check was not executed because a prerequisite
++	// check (typically DNS) failed first.
++	Skip
++)
++
++// String returns the canonical display name for a Status value.
++func (s Status) String() string {
++	switch s {
++	case Pass:
++		return "PASS"
++	case Fail:
++		return "FAIL"
++	case Skip:
++		return "SKIP"
++	default:
++		return "UNKNOWN"
++	}
++}
++
++// ProbeType identifies which connectivity probe produced a CheckResult.
++// It is used by hasHardFail and hasWarn to evaluate severity without
++// matching against human-readable strings.
++type ProbeType int
++
++const (
++	ProbeTypeDNS           ProbeType = iota // DNS resolution
++	ProbeTypeQUIC                           // UDP/QUIC transport
++	ProbeTypeHTTP2                          // TCP/HTTP2 transport
++	ProbeTypeManagementAPI                  // Cloudflare management API
++)
++
++// CheckResult holds the outcome of one individual connectivity probe.
++type CheckResult struct {
++	// Type identifies which probe produced this result. Used for severity
++	// classification in hasHardFail and hasWarn.
++	Type ProbeType
++
++	// Component is the human-readable probe category shown in the table header
++	// column
++	Component string
++
++	// Target is the address or resource that was probed
++	Target string
++
++	// ProbeStatus is the outcome of the probe.
++	ProbeStatus Status
++
++	// Details is a short description of the result shown in the table
++	Details string
++
++	// Action is non-empty when ProbeStatus is Fail and contains a human-readable
++	// remediation instruction
++	Action string
++
++	// CurveSet records which TLS curve set a successful handshake used:
++	// "post-quantum" if the post-quantum-preferring curves worked, or
++	// "classical" if that attempt failed and the probe fell back to a
++	// classical-only retry. Empty for probes that don't negotiate TLS curves
++	// (DNS, Management API) or that failed outright.
++	CurveSet string
++}
++
++// ResolvedTarget bundles a resolved edge target's addresses with the DNS
++// CheckResult that describes it. This keeps addr groups and their report rows
++// together as a single unit, avoiding parallel-slice synchronization.
++type ResolvedTarget struct {
++	// Addrs holds the resolved edge addresses for this target. May be empty
++	// when DNS resolution succeeded structurally but returned no IPs.
++	Addrs []*allregions.EdgeAddr
++
++	// DNSResult is the CheckResult representing DNS resolution for this target.
++	// Its Target field is the human-readable label used across all probe rows.
++	DNSResult CheckResult
++}
++
++// Report aggregates all CheckResults produced by a single Run() invocation.
++// Pre-checks run in parallel with tunnel initialization and are purely
++// diagnostic: the Report is displayed to the user but never gates startup.
++type Report struct {
++	// RunID is a unique identifier for this pre-check run. It is included in
++	// every structured log line so that all results from a single invocation
++	// can be correlated across log aggregation systems.
++	RunID uuid.UUID
++
++	// Results contains one entry per executed probe, in the order they were
++	// collected.
++	Results []CheckResult
++
++	// SuggestedProtocol is the connection protocol the pre-checks recommend
++	// based on transport probe results. Nil when no valid protocol is available
++	// (e.g., when both transports fail or DNS is unresolvable).
++	SuggestedProtocol *connection.Protocol
++}
++
++// Config controls the behavior of a pre-check Run().
++type Config struct {
++	// Region is the optional cloudflared --region flag value. When non-empty
++	// the pre-check probes the regional edge hostnames instead of the global ones.
++	Region string
++
++	// Timeout is the maximum wall-clock duration allowed for the entire
++	// pre-check suite to complete.
++	Timeout time.Duration
++
++	// IPVersion controls which address families are probed for transport
++	// checks. It mirrors the --edge-ip-version CLI flag so that the pre-check
++	// exercises the same code paths the tunnel itself will use.
++	IPVersion allregions.ConfigIPVersion
++
++	// EdgeAddrs, when non-empty, contains the --edge flag values (explicit
++	// edge addresses). When set, DNS probing is skipped entirely — there are
++	// no SRV records to validate — and transport probes target each addr
++	// individually, labeled with the original addr string.
++	EdgeAddrs []string
++
++	// ProtocolOverride is the raw --protocol flag value (e.g. "quic",
++	// "http2", "h2mux"). When non-empty and not "auto", the pre-checks still
++	// probe both transports for diagnostic completeness, but the reported
++	// SuggestedProtocol honours the override so that the summary message
++	// reflects what cloudflared will actually use — not what the probe
++	// heuristic would recommend on its own. Parsing happens inside the
++	// prechecks package.
++	ProtocolOverride string
++}
+diff --git a/prechecks/probes.go b/prechecks/probes.go
+index 907be71d..cbfccb7a 100644
+--- a/prechecks/probes.go
++++ b/prechecks/probes.go
+@@ -7,6 +7,7 @@ import (
+ 	"math"
+ 	"net"
+ 	"net/netip"
++	"slices"
+ 	"time"
+ 
+ 	"github.com/quic-go/quic-go"
+@@ -57,6 +58,11 @@ const (
+ 	detailsDNSPrerequisiteFailed     = "DNS prerequisite failed"
+ 	detailsTLSConfigFailed           = "TLS configuration failed"
+ 
++	// Curve set labels recorded on CheckResult.CurveSet after a successful
++	// TLS handshake, identifying which curve set the probe negotiated with.
++	curveSetPostQuantum = "post-quantum"
++	curveSetClassical   = "classical"
++
+ 	// Region hostname templates.
+ 	region1Global = "region1.v2.argotunnel.com"
+ 	region2Global = "region2.v2.argotunnel.com"
+@@ -137,6 +143,23 @@ func probeTLSConfig(caCert string, p connection.Protocol, pqMode features.PostQu
+ 	return cfg, nil
+ }
+ 
++// classicalCurvePreferences lists TLS curves with no post-quantum key
++// exchange. It is the fallback curve set used when a post-quantum-preferring
++// handshake fails outright — e.g. a middlebox that cannot parse the larger
++// post-quantum ClientHello and drops the connection instead of negotiating
++// down to a classical curve.
++var classicalCurvePreferences = []tls.CurveID{tls.X25519, tls.CurveP256, tls.CurveP384}
++
++// classicalConfig derives a fallback TLS config from a probe's primary
++// (post-quantum-preferring) config by restricting CurvePreferences to
++// classicalCurvePreferences. Used to retry a probe once with classical-only
++// curves after the post-quantum attempt fails.
++func classicalConfig(tlsConfig *tls.Config) *tls.Config {
++	cfg := tlsConfig.Clone()
++	cfg.CurvePreferences = slices.Clone(classicalCurvePreferences)
++	return cfg
++}
++
+ // probeDNS resolves edge addresses for the given region via the supplied
+ // DNSResolver and returns one ResolvedTarget per discovered region. If
+ // resolution fails entirely, every ResolvedTarget will carry a Fail DNSResult
+@@ -190,29 +213,43 @@ func probeDNS(
+ // A per-probe deadline (perProbeDialTimeout) is applied on top of the parent
+ // context so that a single blocked handshake cannot consume the entire suite
+ // budget.
++//
++// If the handshake using tlsConfig (the post-quantum-preferring curve set)
++// fails and classicalTLSConfig is non-nil, the probe is retried once with
++// classicalTLSConfig. The returned CheckResult's CurveSet records which curve
++// set ultimately succeeded.
+ func probeQUIC(
+ 	ctx context.Context,
+ 	tlsConfig *tls.Config,
++	classicalTLSConfig *tls.Config,
+ 	dialer QUICDialer,
+ 	addr *allregions.EdgeAddr,
+ 	logger *zerolog.Logger,
+ ) CheckResult {
+-	dialCtx, cancel := context.WithTimeout(ctx, perProbeDialTimeout)
+-	defer cancel()
+-
+ 	// We call dialer.DialQuic with isProbe = true, which bypasses connIndex check.
+ 	// Therefore, whatever we add to connIndex will not be relevant.
+ 	edgeAddrPort := addr.UDP.AddrPort()
+-	conn, err := dialer.DialQuic(
+-		dialCtx,
+-		&quic.Config{},
+-		tlsConfig,
+-		edgeAddrPort,
+-		nil,
+-		math.MaxUint8,
+-		logger,
+-		dialopts.DialOpts{SkipPortReuse: true},
+-	)
++	dial := func(cfg *tls.Config) (cfdquic.QUICConnection, error) {
++		dialCtx, cancel := context.WithTimeout(ctx, perProbeDialTimeout)
++		defer cancel()
++		return dialer.DialQuic(
++			dialCtx,
++			&quic.Config{},
++			cfg,
++			edgeAddrPort,
++			nil,
++			math.MaxUint8,
++			logger,
++			dialopts.DialOpts{SkipPortReuse: true},
++		)
++	}
++
++	conn, err := dial(tlsConfig)
++	curveSet := curveSetPostQuantum
++	if err != nil && classicalTLSConfig != nil {
++		conn, err = dial(classicalTLSConfig)
++		curveSet = curveSetClassical
++	}
+ 	if err != nil {
+ 		return CheckResult{
+ 			Type:        ProbeTypeQUIC,
+@@ -234,6 +271,7 @@ func probeQUIC(
+ 		Target:      targetPortQUIC,
+ 		ProbeStatus: Pass,
+ 		Details:     detailsQUICHandshakeSuccessful,
++		CurveSet:    curveSet,
+ 	}
+ }
+ 
+@@ -245,8 +283,18 @@ func probeQUIC(
+ //
+ // The dial timeout is capped at perProbeDialTimeout so that a single blocked
+ // dial cannot exhaust the entire suite budget.
+-func probeHTTP2(ctx context.Context, tlsConfig *tls.Config, dialer TCPDialer, addr *allregions.EdgeAddr) CheckResult {
++//
++// If the handshake using tlsConfig (the post-quantum-preferring curve set)
++// fails and classicalTLSConfig is non-nil, the probe is retried once with
++// classicalTLSConfig. The returned CheckResult's CurveSet records which curve
++// set ultimately succeeded.
++func probeHTTP2(ctx context.Context, tlsConfig *tls.Config, classicalTLSConfig *tls.Config, dialer TCPDialer, addr *allregions.EdgeAddr) CheckResult {
+ 	conn, err := dialer.DialEdge(ctx, perProbeDialTimeout, tlsConfig, addr.TCP, nil)
++	curveSet := curveSetPostQuantum
++	if err != nil && classicalTLSConfig != nil {
++		conn, err = dialer.DialEdge(ctx, perProbeDialTimeout, classicalTLSConfig, addr.TCP, nil)
++		curveSet = curveSetClassical
++	}
+ 	if err != nil {
+ 		return CheckResult{
+ 			Type:        ProbeTypeHTTP2,
+@@ -265,6 +313,7 @@ func probeHTTP2(ctx context.Context, tlsConfig *tls.Config, dialer TCPDialer, ad
+ 		Target:      targetPortHTTP2,
+ 		ProbeStatus: Pass,
+ 		Details:     detailsHTTP2HandshakeSuccessful,
++		CurveSet:    curveSet,
+ 	}
+ }
+ 
+diff --git a/prechecks/probes_test.go b/prechecks/probes_test.go
+index 1d2375b2..ed459e8a 100644
+--- a/prechecks/probes_test.go
++++ b/prechecks/probes_test.go
+@@ -104,6 +104,31 @@ func createTestEdgeAddr(ip string, port int, version allregions.EdgeIPVersion) *
+ 	}
+ }
+ 
++// classicalConfig tests.
++
++// TestClassicalConfig verifies that classicalConfig preserves non-curve
++// fields from the base config, restricts CurvePreferences to the classical
++// set, and does not let the caller mutate the shared classicalCurvePreferences
++// slice.
++func TestClassicalConfig(t *testing.T) {
++	t.Parallel()
++
++	base := &tls.Config{
++		ServerName:       "probe.cftunnel.com",
++		CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.CurveP256},
++	}
++
++	classical := classicalConfig(base)
++
++	assert.Equal(t, base.ServerName, classical.ServerName, "non-curve fields must be preserved")
++	assert.Equal(t, classicalCurvePreferences, classical.CurvePreferences)
++
++	// Mutating the returned config's slice must not affect the shared
++	// package-level classicalCurvePreferences var.
++	classical.CurvePreferences[0] = tls.CurveP384
++	assert.NotEqual(t, classical.CurvePreferences[0], classicalCurvePreferences[0])
++}
++
+ // probeDNS tests.
+ 
+ func TestProbeDNS_Success(t *testing.T) {
+@@ -232,11 +257,12 @@ func TestProbeQUIC_Success(t *testing.T) {
+ 	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
+ 	logger := zerolog.New(nil)
+ 
+-	result := probeQUIC(context.Background(), testTLSConfig, dialer, addr, &logger)
++	result := probeQUIC(context.Background(), testTLSConfig, nil, dialer, addr, &logger)
+ 
+ 	assert.Equal(t, ProbeTypeQUIC, result.Type)
+ 	assert.Equal(t, Pass, result.ProbeStatus)
+ 	assert.Equal(t, detailsQUICHandshakeSuccessful, result.Details)
++	assert.Equal(t, curveSetPostQuantum, result.CurveSet)
+ }
+ 
+ func TestProbeQUIC_DialError(t *testing.T) {
+@@ -250,12 +276,13 @@ func TestProbeQUIC_DialError(t *testing.T) {
+ 	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
+ 	logger := zerolog.New(nil)
+ 
+-	result := probeQUIC(context.Background(), testTLSConfig, dialer, addr, &logger)
++	result := probeQUIC(context.Background(), testTLSConfig, nil, dialer, addr, &logger)
+ 
+ 	assert.Equal(t, ProbeTypeQUIC, result.Type)
+ 	assert.Equal(t, Fail, result.ProbeStatus)
+ 	assert.Equal(t, detailsQUICHandshakeFailed, result.Details)
+ 	assert.Equal(t, actionQUICBlocked, result.Action)
++	assert.Empty(t, result.CurveSet)
+ }
+ 
+ func TestProbeQUIC_CloseErrorDoesNotAffectResult(t *testing.T) {
+@@ -270,7 +297,7 @@ func TestProbeQUIC_CloseErrorDoesNotAffectResult(t *testing.T) {
+ 	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
+ 	logger := zerolog.New(nil)
+ 
+-	result := probeQUIC(context.Background(), testTLSConfig, dialer, addr, &logger)
++	result := probeQUIC(context.Background(), testTLSConfig, nil, dialer, addr, &logger)
+ 
+ 	assert.Equal(t, ProbeTypeQUIC, result.Type)
+ 	assert.Equal(t, Pass, result.ProbeStatus)
+@@ -288,12 +315,86 @@ func TestProbeQUIC_ContextTimeout(t *testing.T) {
+ 	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
+ 	logger := zerolog.New(nil)
+ 
+-	result := probeQUIC(context.Background(), testTLSConfig, dialer, addr, &logger)
++	result := probeQUIC(context.Background(), testTLSConfig, nil, dialer, addr, &logger)
+ 
+ 	assert.Equal(t, Fail, result.ProbeStatus)
+ 	assert.Equal(t, detailsQUICHandshakeFailed, result.Details)
+ }
+ 
++// probeQUIC curve-fallback tests.
++
++// TestProbeQUIC_CurveFallback_Success verifies that when the post-quantum
++// handshake fails, the probe retries once with the classical-only config and
++// reports success with CurveSet set to classical.
++func TestProbeQUIC_CurveFallback_Success(t *testing.T) {
++	t.Parallel()
++	ctrl := gomock.NewController(t)
++	defer ctrl.Finish()
++
++	mockConn := &mockQuicConnection{}
++	dialer := mocks.NewMockQUICDialer(ctrl)
++	gomock.InOrder(
++		dialer.EXPECT().DialQuic(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++			Return(nil, errors.New("connection refused")),
++		dialer.EXPECT().DialQuic(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++			Return(mockConn, nil),
++	)
++
++	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
++	logger := zerolog.New(nil)
++	classicalTLSConfig := &tls.Config{} //nolint:gosec
++
++	result := probeQUIC(context.Background(), testTLSConfig, classicalTLSConfig, dialer, addr, &logger)
++
++	assert.Equal(t, Pass, result.ProbeStatus)
++	assert.Equal(t, detailsQUICHandshakeSuccessful, result.Details)
++	assert.Equal(t, curveSetClassical, result.CurveSet)
++}
++
++// TestProbeQUIC_CurveFallback_BothFail verifies that when both the
++// post-quantum and classical-curve attempts fail, the probe fails and no
++// curve set is recorded.
++func TestProbeQUIC_CurveFallback_BothFail(t *testing.T) {
++	t.Parallel()
++	ctrl := gomock.NewController(t)
++	defer ctrl.Finish()
++
++	dialer := mocks.NewMockQUICDialer(ctrl)
++	dialer.EXPECT().DialQuic(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++		Return(nil, errors.New("connection refused")).Times(2)
++
++	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
++	logger := zerolog.New(nil)
++	classicalTLSConfig := &tls.Config{} //nolint:gosec
++
++	result := probeQUIC(context.Background(), testTLSConfig, classicalTLSConfig, dialer, addr, &logger)
++
++	assert.Equal(t, Fail, result.ProbeStatus)
++	assert.Equal(t, detailsQUICHandshakeFailed, result.Details)
++	assert.Empty(t, result.CurveSet)
++}
++
++// TestProbeQUIC_NoClassicalConfig_NoRetry verifies that a nil classical
++// config (e.g. because building it failed upstream) disables the fallback
++// retry entirely — the dialer is called exactly once.
++func TestProbeQUIC_NoClassicalConfig_NoRetry(t *testing.T) {
++	t.Parallel()
++	ctrl := gomock.NewController(t)
++	defer ctrl.Finish()
++
++	dialer := mocks.NewMockQUICDialer(ctrl)
++	dialer.EXPECT().DialQuic(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++		Return(nil, errors.New("connection refused"))
++
++	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
++	logger := zerolog.New(nil)
++
++	result := probeQUIC(context.Background(), testTLSConfig, nil, dialer, addr, &logger)
++
++	assert.Equal(t, Fail, result.ProbeStatus)
++	assert.Empty(t, result.CurveSet)
++}
++
+ // probeHTTP2 tests.
+ 
+ func TestProbeHTTP2_Success(t *testing.T) {
+@@ -306,11 +407,12 @@ func TestProbeHTTP2_Success(t *testing.T) {
+ 
+ 	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
+ 
+-	result := probeHTTP2(context.Background(), testTLSConfig, dialer, addr)
++	result := probeHTTP2(context.Background(), testTLSConfig, nil, dialer, addr)
+ 
+ 	assert.Equal(t, ProbeTypeHTTP2, result.Type)
+ 	assert.Equal(t, Pass, result.ProbeStatus)
+ 	assert.Equal(t, detailsHTTP2HandshakeSuccessful, result.Details)
++	assert.Equal(t, curveSetPostQuantum, result.CurveSet)
+ }
+ 
+ func TestProbeHTTP2_DialError(t *testing.T) {
+@@ -323,12 +425,82 @@ func TestProbeHTTP2_DialError(t *testing.T) {
+ 
+ 	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
+ 
+-	result := probeHTTP2(context.Background(), testTLSConfig, dialer, addr)
++	result := probeHTTP2(context.Background(), testTLSConfig, nil, dialer, addr)
+ 
+ 	assert.Equal(t, ProbeTypeHTTP2, result.Type)
+ 	assert.Equal(t, Fail, result.ProbeStatus)
+ 	assert.Equal(t, detailsHTTP2BlockedOrUnreachable, result.Details)
+ 	assert.Equal(t, actionHTTP2Blocked, result.Action)
++	assert.Empty(t, result.CurveSet)
++}
++
++// probeHTTP2 curve-fallback tests.
++
++// TestProbeHTTP2_CurveFallback_Success verifies that when the post-quantum
++// handshake fails, the probe retries once with the classical-only config and
++// reports success with CurveSet set to classical.
++func TestProbeHTTP2_CurveFallback_Success(t *testing.T) {
++	t.Parallel()
++	ctrl := gomock.NewController(t)
++	defer ctrl.Finish()
++
++	dialer := mocks.NewMockTCPDialer(ctrl)
++	gomock.InOrder(
++		dialer.EXPECT().DialEdge(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++			Return(nil, errors.New("connection refused")),
++		dialer.EXPECT().DialEdge(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++			Return(&net.TCPConn{}, nil),
++	)
++
++	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
++	classicalTLSConfig := &tls.Config{} //nolint:gosec
++
++	result := probeHTTP2(context.Background(), testTLSConfig, classicalTLSConfig, dialer, addr)
++
++	assert.Equal(t, Pass, result.ProbeStatus)
++	assert.Equal(t, detailsHTTP2HandshakeSuccessful, result.Details)
++	assert.Equal(t, curveSetClassical, result.CurveSet)
++}
++
++// TestProbeHTTP2_CurveFallback_BothFail verifies that when both the
++// post-quantum and classical-curve attempts fail, the probe fails and no
++// curve set is recorded.
++func TestProbeHTTP2_CurveFallback_BothFail(t *testing.T) {
++	t.Parallel()
++	ctrl := gomock.NewController(t)
++	defer ctrl.Finish()
++
++	dialer := mocks.NewMockTCPDialer(ctrl)
++	dialer.EXPECT().DialEdge(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++		Return(nil, errors.New("connection refused")).Times(2)
++
++	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
++	classicalTLSConfig := &tls.Config{} //nolint:gosec
++
++	result := probeHTTP2(context.Background(), testTLSConfig, classicalTLSConfig, dialer, addr)
++
++	assert.Equal(t, Fail, result.ProbeStatus)
++	assert.Empty(t, result.CurveSet)
++}
++
++// TestProbeHTTP2_NoClassicalConfig_NoRetry verifies that a nil classical
++// config (e.g. because building it failed upstream) disables the fallback
++// retry entirely — the dialer is called exactly once.
++func TestProbeHTTP2_NoClassicalConfig_NoRetry(t *testing.T) {
++	t.Parallel()
++	ctrl := gomock.NewController(t)
++	defer ctrl.Finish()
++
++	dialer := mocks.NewMockTCPDialer(ctrl)
++	dialer.EXPECT().DialEdge(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
++		Return(nil, errors.New("connection refused"))
++
++	addr := createTestEdgeAddr("192.0.2.1", testEdgePort, allregions.V4)
++
++	result := probeHTTP2(context.Background(), testTLSConfig, nil, dialer, addr)
++
++	assert.Equal(t, Fail, result.ProbeStatus)
++	assert.Empty(t, result.CurveSet)
+ }
+ 
+ // probeManagementAPI tests.
+@@ -513,7 +685,7 @@ func TestProbeQUIC_IPv6Address(t *testing.T) {
+ 	addr := createTestEdgeAddr("2001:db8::1", testEdgePort, allregions.V6)
+ 	logger := zerolog.New(nil)
+ 
+-	result := probeQUIC(context.Background(), testTLSConfig, dialer, addr, &logger)
++	result := probeQUIC(context.Background(), testTLSConfig, nil, dialer, addr, &logger)
+ 
+ 	assert.Equal(t, Pass, result.ProbeStatus)
+ 	assert.Equal(t, detailsQUICHandshakeSuccessful, result.Details)
+@@ -531,7 +703,7 @@ func TestProbeHTTP2_IPv6Address(t *testing.T) {
+ 
+ 	addr := createTestEdgeAddr("2001:db8::1", testEdgePort, allregions.V6)
+ 
+-	result := probeHTTP2(context.Background(), testTLSConfig, dialer, addr)
++	result := probeHTTP2(context.Background(), testTLSConfig, nil, dialer, addr)
+ 
+ 	assert.Equal(t, Pass, result.ProbeStatus)
+ }
+-- 
+2.53.0
+

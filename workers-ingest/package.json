@@ -1,0 +1,14 @@
+{
+  "name": "garuda-teams-edge-ingest",
+  "private": true,
+  "description": "Prototype: GitHub webhook ingest for Garuda Teams on Cloudflare Workers and Queues. Local only; not deployed.",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261214.1",
+    "typescript": "^5.6.0",
+    "wrangler": "4.173.1"
+  }
+}

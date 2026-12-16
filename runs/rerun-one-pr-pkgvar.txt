@@ -1,0 +1,5 @@
+revision               outcome  policy   net-new  violations
+head                   REVIEW   ALLOW    0        
+synthetic-violation    BLOCK    BLOCK    1        ['[cf-crypto-single-source-of-truth:BLOCK] claim REFERENCES: probeTLSConfig -> CurveID']
+control                REVIEW   ALLOW    0        
+full JSON: ~/.cache/gotmp/tmp.guds614YVC/*.json

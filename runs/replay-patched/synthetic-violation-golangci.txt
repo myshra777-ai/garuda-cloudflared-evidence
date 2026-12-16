@@ -1,0 +1,19 @@
+carrier/websocket_test.go:81:2: Error return value is not checked (errcheck)
+	<-errC
+	^
+carrier/websocket_test.go:90:17: Error return value is not checked (errcheck)
+	defer func() { <-serverErrorChan }()
+	               ^
+cmd/cloudflared/tunnel/cmd.go:582:9: Error return value is not checked (errcheck)
+			case <-errC:
+			     ^
+cmd/cloudflared/tunnel/cmd.go:595:9: Error return value is not checked (errcheck)
+			case <-errC: // ignore
+			     ^
+ingress/origin_connection_test.go:168:4: SA1019: (net/http.Transport).Dial has been deprecated since Go 1.7: Use DialContext instead, which allows the transport to cancel dials as soon as they are no longer needed. If both are set, DialContext takes priority. (staticcheck)
+			Dial: eyeballDialer.Dial,
+			^
+5 issues:
+* errcheck: 4
+* staticcheck: 1
+golangci-lint rc=1

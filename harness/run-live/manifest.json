@@ -1,0 +1,41 @@
+{
+  "agent": {
+    "adapter": "codex-cli",
+    "model": "gpt-6.2-sol",
+    "provider": "openai"
+  },
+  "attempts_used": 1,
+  "base_commit": "2206516c3b693357d101b9a4b7a1e39c11cc265c",
+  "budget_usage": {
+    "elapsed_seconds": 1023.3952556009754,
+    "retries_used": 0,
+    "tokens_used": 345065,
+    "tool_calls_used": 163
+  },
+  "candidate_commit": "160e7919d0551c17ca7882de5e19066d4f88d778",
+  "changed_files": [
+    "prechecks/checker.go",
+    "prechecks/connectivity.go",
+    "prechecks/probes.go",
+    "prechecks/probes_test.go"
+  ],
+  "constraints": [],
+  "decisions": [],
+  "failures": [],
+  "garuda": {
+    "briefing_watermark": "",
+    "checkpoint_id": "chk_cf_probe_fallback",
+    "graph_fingerprint": "",
+    "task_id": "gtask_cf_probe_fallback"
+  },
+  "lease_fencing_token": 2,
+  "manifest_digest": "sha256:44576ee27a1f0b7c0d1e5a4521bbf9440685074996b889108f87eda147cdb998",
+  "pending_work": [],
+  "policy_set_hash": "",
+  "reviewer_signals": [],
+  "run_id": "run_06f278aae3134154",
+  "schema_version": 1,
+  "status": "RUNNING",
+  "task": "In the prechecks package, when the TLS probe's handshake using the post-quantum curve preferences fails, retry the probe once using classical curves only, and record in the probe result which curve set succeeded. Keep the change small, follow the repository's conventions, and add or update a unit test.",
+  "validation": []
+}

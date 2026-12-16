@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "pull_request": {
+    "number": 1,
+    "head_sha": "a0033afd62156f6d75a965d17f84b55a06e9f518",
+    "base_ref": "master"
+  },
+  "engine": {
+    "version": "v2.1.0-patched.0d8f9f4"
+  },
+  "check": {
+    "governance_outcome": "REVIEW",
+    "affected_entities": 21,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 7,
+      "LOW": 10,
+      "MEDIUM": 4
+    },
+    "policies_evaluated": 2,
+    "net_new_violations": 0,
+    "baseline_violations": 24,
+    "adr_contradictions": 0,
+    "violations": [],
+    "touched_files": [
+      "cmd/cloudflared/macos_service.go",
+      "cmd/cloudflared/tunnel/cmd.go",
+      "diagnostic/diagnostic.go",
+      "prechecks/checker.go",
+      "prechecks/checker_test.go",
+      "prechecks/probes.go"
+    ],
+    "touched_symbols": [
+      "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel.StartServer (cmd.go:319)",
+      "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel.runPrechecks (cmd.go:529)",
+      "github.com/cloudflare/cloudflared/diagnostic.collectPrechecks (diagnostic.go:455)",
+      "github.com/cloudflare/cloudflared/prechecks.Run (checker.go:66)",
+      "github.com/cloudflare/cloudflared/prechecks.probeTLSConfig (probes.go:121)"
+    ],
+    "evidence_coverage": {
+      "file_classes": {
+        "production_source": [
+          "cmd/cloudflared/macos_service.go",
+          "cmd/cloudflared/tunnel/cmd.go",
+          "diagnostic/diagnostic.go",
+          "prechecks/checker.go",
+          "prechecks/probes.go"
+        ],
+        "test_source": [
+          "prechecks/checker_test.go"
+        ]
+      },
+      "changed_files_total": 6,
+      "changed_files_analyzed": 4,
+      "languages_analyzed": [
+        "go"
+      ],
+      "unresolved_files": [
+        "cmd/cloudflared/macos_service.go",
+        "prechecks/checker_test.go"
+      ],
+      "unsupported_code_files": [],
+      "non_code_files": 0,
+      "graph_available": true,
+      "touched_entities": 5,
+      "impacted_entities": 21,
+      "policies_evaluated": 2,
+      "policy_decisions": {
+        "ALLOW": 2
+      },
+      "verdict": "PARTIAL",
+      "gaps": [
+        "2 changed source file(s) have no indexed evidence; re-index expected graph files and review files excluded by the active analyzer"
+      ],
+      "test_evidence": {
+        "mode": "static",
+        "build_context": "linux/amd64 cgo=off tags=none",
+        "test_count": 18,
+        "files": [
+          {
+            "file": "prechecks/checker_test.go",
+            "status": "tests",
+            "package": "prechecks",
+            "sha256": "7333e9cb2acf54762cfafc9bd4512a3f9a607d5a2dec7c5d0c59663dc44013be",
+            "tests": [
+              "TestRun_AllPass",
+              "TestRun_QUICBlocked",
+              "TestRun_HTTP2Blocked",
+              "TestRun_BothTransportsBlocked",
+              "TestRun_PartialRegionQUICFail",
+              "TestRun_DNSFail_SkipsTransports",
+              "TestRun_ManagementAPIFail",
+              "TestRun_RegionFlagForwardedToDNS",
+              "TestRun_QUICUsesProbeConnIndex",
+              "TestRun_BothFamiliesProbed",
+              "TestRun_IPVersionRestriction",
+              "TestRun_EdgeAddrs_SingleAddr",
+              "TestRun_EdgeAddrs_MultipleAddrs",
+              "TestRun_EdgeAddrs_UnresolvableAddr",
+              "TestRun_ProtocolOverride_HTTP2_BothPass",
+              "TestRun_ProtocolOverride_QUIC_BothPass",
+              "TestRun_ProtocolOverride_HTTP2_QUICBlocked",
+              "TestRun_ProtocolOverride_HTTP2_BothBlocked"
+            ]
+          }
+        ]
+      }
+    },
+    "impacted_entities": [
+      {
+        "name": "Run",
+        "package": "github.com/cloudflare/cloudflared/prechecks",
+        "kind": "function",
+        "file": "prechecks/checker.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "RunQuickTunnel",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/quick_tunnel.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "StartServer",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/cmd.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "collectPrechecks",
+        "package": "github.com/cloudflare/cloudflared/diagnostic",
+        "kind": "function",
+        "file": "diagnostic/diagnostic.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "createJobs",
+        "package": "github.com/cloudflare/cloudflared/diagnostic",
+        "kind": "function",
+        "file": "diagnostic/diagnostic.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "runPrechecks",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/cmd.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "runWithCredentials",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "method",
+        "file": "cmd/cloudflared/tunnel/subcommand_context.go",
+        "severity": "HIGH",
+        "depth": 1,
+        "confidence": 1
+      },
+      {
+        "name": "RunDiagnostic",
+        "package": "github.com/cloudflare/cloudflared/diagnostic",
+        "kind": "function",
+        "file": "diagnostic/diagnostic.go",
+        "severity": "MEDIUM",
+        "depth": 2,
+        "confidence": 1
+      },
+      {
+        "name": "TunnelCommand",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/cmd.go",
+        "severity": "MEDIUM",
+        "depth": 2,
+        "confidence": 1
+      },
+      {
+        "name": "run",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "method",
+        "file": "cmd/cloudflared/tunnel/subcommand_context.go",
+        "severity": "MEDIUM",
+        "depth": 2,
+        "confidence": 1
+      },
+      {
+        "name": "runCommand",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/subcommands.go",
+        "severity": "MEDIUM",
+        "depth": 2,
+        "confidence": 1
+      },
+      {
+        "name": "action",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared",
+        "kind": "function",
+        "file": "cmd/cloudflared/main.go",
+        "severity": "LOW",
+        "depth": 3,
+        "confidence": 1
+      },
+      {
+        "name": "buildRunCommand",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/subcommands.go",
+        "severity": "LOW",
+        "depth": 3,
+        "confidence": 1
+      },
+      {
+        "name": "buildTunnelCommand",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/cmd.go",
+        "severity": "LOW",
+        "depth": 3,
+        "confidence": 1
+      },
+      {
+        "name": "diagCommand",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/subcommands.go",
+        "severity": "LOW",
+        "depth": 3,
+        "confidence": 1
+      },
+      {
+        "name": "runAdhocNamedTunnel",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/cmd.go",
+        "severity": "LOW",
+        "depth": 3,
+        "confidence": 1
+      },
+      {
+        "name": "runNamedTunnel",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/subcommands.go",
+        "severity": "LOW",
+        "depth": 3,
+        "confidence": 1
+      },
+      {
+        "name": "Commands",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/cmd.go",
+        "severity": "LOW",
+        "depth": 4,
+        "confidence": 1
+      },
+      {
+        "name": "buildDiagCommand",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared/tunnel",
+        "kind": "function",
+        "file": "cmd/cloudflared/tunnel/subcommands.go",
+        "severity": "LOW",
+        "depth": 4,
+        "confidence": 1
+      },
+      {
+        "name": "main",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared",
+        "kind": "function",
+        "file": "cmd/cloudflared/main.go",
+        "severity": "LOW",
+        "depth": 4,
+        "confidence": 1
+      },
+      {
+        "name": "commands",
+        "package": "github.com/cloudflare/cloudflared/cmd/cloudflared",
+        "kind": "function",
+        "file": "cmd/cloudflared/main.go",
+        "severity": "LOW",
+        "depth": 5,
+        "confidence": 1
+      }
+    ],
+    "impacted_entities_truncated": false,
+    "receipt_hash": "7dd74364108de6456ad8ddf13bd62dcb5103e16d3d14dc6893e650e453755c5f",
+    "duration_ms": 14807
+  }
+}

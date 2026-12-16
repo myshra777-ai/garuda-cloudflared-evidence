@@ -1,0 +1,28 @@
+{
+  "run_id": "run_066f75f058434b60",
+  "after_claude": "PAUSED",
+  "after_codex": "PR_OPEN",
+  "handoff_manifest": "~/garuda-worktrees/cloudflare-eval/harness/run-patched/state/runs/run_066f75f058434b60/manifest.json",
+  "final_manifest": "~/garuda-worktrees/cloudflare-eval/harness/run-patched/state/runs/run_066f75f058434b60/manifest.json",
+  "journal": "~/garuda-worktrees/cloudflare-eval/harness/run-patched/state/runs/run_066f75f058434b60/journal.jsonl",
+  "garuda_checks": [
+    {
+      "candidate": "3c9bf6826c8f5bc551ed205eb66c17f97b5f0db4",
+      "outcome": "BLOCK",
+      "policy": "BLOCK",
+      "net_new": 1,
+      "baseline": 24,
+      "violations": [
+        "[cf-crypto-single-source-of-truth:BLOCK] claim REFERENCES: probeTLSConfig -> CurveID"
+      ]
+    },
+    {
+      "candidate": "543651c653e17f6483ce6456dbdbc0b51f2566c7",
+      "outcome": "ALLOW",
+      "policy": "ALLOW",
+      "net_new": 0,
+      "baseline": 24,
+      "violations": null
+    }
+  ]
+}

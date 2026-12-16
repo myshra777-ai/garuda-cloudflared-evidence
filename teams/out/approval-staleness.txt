@@ -1,0 +1,7 @@
+# Local Garuda Teams v0.4.0 (9cbeb49), sandbox repo garuda-sandbox/cloudflared-replay (SYNTHETIC install, no GitHub)
+# 1. Reviewer approves the clean change: head a0033afd6215, Garuda receipt 7dd74364108de6456ad8ddf13bd62dcb5103e16d3d14dc6893e650e453755c5f
+{"approver":"@sandbox-reviewer","head_sha":"a0033afd6215","trust_status":"UNVERIFIED","binding_status":"UNVERIFIED"}
+# 2. Listing approvals while the PR head is still a0033afd6215
+{"approver":"@sandbox-reviewer","head_sha":"a0033afd6215","receipt_hash":"7dd74364108de645","trust_status":"UNVERIFIED","binding_status":"UNVERIFIED"}
+# 3. Author pushes the synthetic-violation commit; PR head is now b161c587ca40 (Garuda: BLOCK)
+{"approver":"@sandbox-reviewer","head_sha":"a0033afd6215","receipt_hash":"7dd74364108de645","trust_status":"UNVERIFIED","binding_status":"STALE"}

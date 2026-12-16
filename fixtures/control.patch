@@ -1,0 +1,25 @@
+From a0033afd62156f6d75a965d17f84b55a06e9f518 Mon Sep 17 00:00:00 2001
+From: "Garuda demo (control)" <demo@getgaruda.invalid>
+Date: Wed, 16 Dec 2026 09:15:26 +0530
+Subject: [PATCH] CONTROL (Garuda demo, never pushed): comment wording only
+
+---
+ prechecks/probes.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/prechecks/probes.go b/prechecks/probes.go
+index 907be71d..9c22f10a 100644
+--- a/prechecks/probes.go
++++ b/prechecks/probes.go
+@@ -111,7 +111,7 @@ func (d *NetManagementDialer) DialContext(ctx context.Context, network, addr str
+ 	return d.Dialer.DialContext(ctx, network, addr)
+ }
+ 
+-// probeTLSConfig builds a *tls.Config for a pre-check probe using the same
++// probeTLSConfig constructs a *tls.Config for a pre-check probe using the same
+ // certificate pool and curve preferences as the production tunnel. The SNI and
+ // NextProtos are taken from p.ProbeTLSSettings() so that the probe SNI is used
+ // instead of the production SNI, which avoids noisy logs in origintunneld.
+-- 
+2.53.0
+

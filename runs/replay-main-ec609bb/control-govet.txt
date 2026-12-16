@@ -1,0 +1,1 @@
+go vet rc=0

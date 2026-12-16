@@ -1,0 +1,37 @@
+{
+  "_label": "PREVIEW, NOT A SHIPPED PRODUCT. Hand-assembled to the K0 contract (garuda-brain contract/K0_CONTRACT.md, provisional) from evidence in this bundle. No KB service produced it, and no kb.* tool exists yet.",
+  "sources": [
+    {"source_id": "src-cf-agents-md", "connector": "github", "revision": "cloudflare/cloudflared@2206516c3b693357d101b9a4b7a1e39c11cc265c", "path": "AGENTS.md", "observed_at": "2026-12-16"},
+    {"source_id": "src-cf-golangci", "connector": "github", "revision": "cloudflare/cloudflared@2206516c3b693357d101b9a4b7a1e39c11cc265c", "path": ".golangci.yaml", "observed_at": "2026-12-16"},
+    {"source_id": "src-garuda-replay", "connector": "engine", "revision": "garuda fix/policy-qualified-names@0d8f9f4 (binary sha256 499073b3...)", "path": "runs/replay-patched/", "observed_at": "2026-12-16"}
+  ],
+  "decisions": [
+    {
+      "decision_id": "cf-dec-crypto-single-source",
+      "state": "DECIDED",
+      "authority": "Upstream documentation (cloudflared AGENTS.md). Recorded as written, not inferred.",
+      "exact_wording_ref": "AGENTS.md lines 83-88 and 208-214 @2206516c",
+      "summary": "Curve and cipher selection lives in crypto/. Other packages call cfdcrypto.TLSConfigWithCurvePreferences.",
+      "enforced_by": "policies/cf-crypto-single-source.yaml (Garuda policy written for this demo, quoting the documented rule)",
+      "related_claims": ["cf-claim-probe-delegates", "cf-claim-synthetic-violation"]
+    }
+  ],
+  "claims": [
+    {"claim_id": "cf-claim-probe-delegates", "type": "Code structure", "statement": "prechecks.probeTLSConfig calls cfdcrypto.TLSConfigWithCurvePreferences at 2206516c (TUN-10701).", "verification": "VERIFIED", "verified_by": "Garuda check: 0 net-new violations under cf-crypto-single-source-of-truth", "source_refs": ["src-garuda-replay"]},
+    {"claim_id": "cf-claim-synthetic-violation", "type": "Code structure", "statement": "The local synthetic commit b161c587 hard-codes []tls.CurveID at prechecks/probes.go:134.", "verification": "VERIFIED", "verified_by": "Garuda check: BLOCK, 1 net-new, REFERENCES probeTLSConfig -> crypto/tls.CurveID (AST_EXACT, 0.9)", "label": "SYNTHETIC change, never pushed", "source_refs": ["src-garuda-replay"]},
+    {"claim_id": "cf-claim-linter-count", "type": "Documentation drift", "statement": "AGENTS.md:48 says '38+ enabled linters'; golangci-lint v2.16.0 reports 31 enabled linters (plus 2 formatters) for .golangci.yaml.", "verification": "CONTRADICTED", "source_refs": ["src-cf-agents-md", "src-cf-golangci"]},
+    {"claim_id": "cf-claim-curve-doc-name", "type": "Documentation drift", "statement": "crypto/curves.go:12,21,23 and crypto/doc.go:25,32 refer to GetCurvePreferences; the code defines unexported getCurvePreferences (curves.go:47) and exported TLSConfigWithCurvePreferences (curves.go:67).", "verification": "CONTRADICTED", "source_refs": ["src-cf-agents-md"]}
+  ],
+  "prior_attempts": [
+    {"run_id": "see harness/run*/summary.json", "summary": "A handoff run hard-coded the curve list, and Garuda blocked it on cf-crypto-single-source-of-truth. Fixed by delegating to cfdcrypto.", "label": "SYNTHETIC agents"}
+  ],
+  "kb_brief_preview": {
+    "call": "kb.brief(task='Make the prechecks TLS probe prefer the hybrid PQ curve', repo='cloudflared', paths=['prechecks/probes.go'])",
+    "returns": [
+      "BOUNDARY: curve selection belongs to crypto/; call cfdcrypto.TLSConfigWithCurvePreferences (AGENTS.md:83-88 @2206516c), DECIDED.",
+      "PRIOR ATTEMPT: a hard-coded []tls.CurveID in prechecks/ was blocked by Garuda (cf-crypto-single-source-of-truth), SYNTHETIC.",
+      "DRIFT: the crypto/ comments name GetCurvePreferences, which does not exist; use TLSConfigWithCurvePreferences, CONTRADICTED.",
+      "FRESHNESS: every item checked 2026-12-16 at 2206516c."
+    ]
+  }
+}

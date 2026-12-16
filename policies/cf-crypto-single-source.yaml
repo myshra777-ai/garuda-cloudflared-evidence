@@ -1,0 +1,25 @@
+# Derived from cloudflare/cloudflared AGENTS.md @ 2206516c, lines 83-88 and 208-214.
+# "crypto/: Single source of truth for TLS curve preferences ... Do NOT duplicate
+# TLS curve or cipher selection logic in other packages."
+id: cf-crypto-single-source-of-truth
+version: v1
+title: "TLS curve and cipher selection must stay in crypto/ (cloudflared AGENTS.md)"
+description: |
+  Packages other than github.com/cloudflare/cloudflared/crypto must not construct TLS
+  curve or cipher lists; they call cfdcrypto.TLSConfigWithCurvePreferences instead.
+priority: 200
+language: go
+authority: "cloudflare/cloudflared AGENTS.md (documented rule, not a Garuda demo rule)"
+scope:
+  domain: tls
+when:
+  - type: claim_exists
+    params:
+      claim_type: REFERENCES
+      from_name_pattern: '^github\.com/cloudflare/cloudflared/([^c]|c[^r]|cr[^y]|cry[^p]|cryp[^t]|crypt[^o]|crypto[^/.])'
+      to_name_pattern: '^crypto/tls\.(CurveID|CipherSuite|X25519.*|CurveP.*|TLS_.*)$'
+then:
+  decision: BLOCK
+  reason: |
+    TLS curve or cipher selection outside crypto/. AGENTS.md: "Do NOT duplicate TLS curve
+    or cipher selection logic in other packages"; use cfdcrypto.TLSConfigWithCurvePreferences.

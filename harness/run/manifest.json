@@ -1,0 +1,89 @@
+{
+  "agent": {
+    "adapter": "codex-cli",
+    "model": "codex-mini-latest",
+    "provider": "openai"
+  },
+  "attempts_used": 4,
+  "base_commit": "2206516c3b693357d101b9a4b7a1e39c11cc265c",
+  "budget_usage": {
+    "elapsed_seconds": 64.43666587097687,
+    "retries_used": 2,
+    "tokens_used": 1320,
+    "tool_calls_used": 1
+  },
+  "candidate_commit": "cf09ff84a12e6ad4259adc897ac9798f2ec3cc6c",
+  "changed_files": [
+    "prechecks/probes.go"
+  ],
+  "constraints": [],
+  "decisions": [
+    "Prechecks probe offers X25519MLKEM768 first and falls back to P-256; strict PQ mode offers only X25519MLKEM768.",
+    "Kept the inherited curve order; submitting for validation.",
+    "Kept the inherited curve order; submitting for validation.",
+    "Kept the inherited curve order; submitting for validation."
+  ],
+  "failures": [],
+  "garuda": {
+    "briefing_watermark": "",
+    "checkpoint_id": "chk_cf_pq_probe",
+    "graph_fingerprint": "",
+    "task_id": "gtask_cf_pq_probe"
+  },
+  "lease_fencing_token": 2,
+  "manifest_digest": "sha256:c635ff94b6909805ee7a64070868bceb332d5d10bb0469c7f7e4e530cfb82cef",
+  "pending_work": [],
+  "policy_set_hash": "",
+  "reviewer_signals": [],
+  "run_id": "run_1b7fd19eda0d4acc",
+  "schema_version": 1,
+  "status": "BLOCKED",
+  "task": "Make the prechecks TLS probe prefer the hybrid post-quantum curve",
+  "validation": [
+    {
+      "analysis_id": "c08765f5d39fcd2442df313ca1497b8dee4e7cfaf786c66585a4939e64ecbdc0",
+      "artifact": "sha256:856ed939a4a4a6fcdb00c0c55dedcd620aa1344c42d6b70c59a624f2da7e0830",
+      "commit": "cf09ff84a12e6ad4259adc897ac9798f2ec3cc6c",
+      "created_at": "2026-12-16T04:15:16.872898Z",
+      "details": {
+        "adr_contradictions": 0,
+        "affected_entities": 12,
+        "evidence_coverage": {
+          "changed_files_analyzed": 1,
+          "changed_files_total": 1,
+          "file_classes": {
+            "production_source": [
+              "prechecks/probes.go"
+            ]
+          },
+          "gaps": [],
+          "graph_available": true,
+          "impacted_entities": 12,
+          "languages_analyzed": [
+            "go"
+          ],
+          "non_code_files": 0,
+          "policies_evaluated": 2,
+          "policy_decisions": {
+            "ALLOW": 1,
+            "BLOCK": 1
+          },
+          "touched_entities": 1,
+          "unresolved_files": [],
+          "unsupported_code_files": [],
+          "verdict": "COMPLETE"
+        },
+        "exit_code": 0,
+        "expected_commit": "cf09ff84a12e6ad4259adc897ac9798f2ec3cc6c",
+        "governance_outcome": "BLOCK",
+        "net_new_violations": 1,
+        "receipt_hash": "c08765f5d39fcd2442df313ca1497b8dee4e7cfaf786c66585a4939e64ecbdc0",
+        "revision_mismatch": false,
+        "schema_version": 1
+      },
+      "graph_fingerprint": "dde4d10ff45961ca0dc043cdfcf99dd87e8f297619a2f1e68054d4419f51a18c",
+      "result": "BLOCK",
+      "validator": "garuda_check"
+    }
+  ]
+}

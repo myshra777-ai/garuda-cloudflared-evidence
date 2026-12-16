@@ -1,0 +1,2 @@
+binary: Garuda Runtime Engine v2.1.0 (linux/amd64) Build: commit unknown (modified) · go1.26.10 · linux/amd64 · sha256 499073b3db40904457c1a596fb5397e4c7f4abdcb15b533919047afbd6be2736 
+base: 8679787525edc8575b2948a7c4a50b6292c6d426

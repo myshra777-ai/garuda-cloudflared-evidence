@@ -1,0 +1,46 @@
+🔍 Analyzing Go workspace ~/garuda-worktrees/cloudflare-eval/repos/cloudflared...
+panic: cannot decode "context", export data version 5 is greater than maximum supported version 2 [recovered, repanicked]
+
+goroutine 1 [running]:
+go/types.(*Checker).handleBailout(0xe7fa95b2e00, 0xe7fa9e9d480)
+	go/types/check.go:473 +0x91
+panic({0x157aa80?, 0xe7fa9ed7820?})
+	runtime/panic.go:860 +0x13a
+internal/pkgbits.NewPkgDecoder({0xe7fa8c92e01, 0x7}, {0xe7fa8cab000, 0x4144})
+	internal/pkgbits/decoder.go:86 +0x49f
+go/internal/gcimporter.Import(0xe7fa90d8840, 0xe7fa90d8870, {0xe7fa8c92e01, 0x7}, {0x0?, 0xe92242ab7f6937ad?}, 0xa73cf3c6d2fc683d?)
+	go/internal/gcimporter/gcimporter.go:80 +0x6f2
+go/importer.(*gcimports).ImportFrom(0x1?, {0xe7fa8c92e01?, 0x0?}, {0x0?, 0xa9341ce0?}, 0xe7fa92804c0?)
+	go/importer/importer.go:117 +0x3f
+go/importer.(*gcimports).Import(0xe7fa8cbe360?, {0xe7fa8c92e01?, 0x7?})
+	go/importer/importer.go:110 +0x1f
+github.com/myshra777-ai/garuda/internal/analyzer.(*MultiModuleImporter).ImportFrom(0xe7fa8cbe360, {0xe7fa8c92e01, 0x7}, {0x17ac0e4?, 0x1c?}, 0x74?)
+	github.com/myshra777-ai/garuda/internal/analyzer/importer.go:169 +0xd8e
+go/types.(*Checker).importPackage(0xe7fa95b2e00, {0x194b0a0, 0xe7fa90fde00}, {0xe7fa8c92e01, 0x7}, {0xe7fa931ee40, 0x48})
+	go/types/resolver.go:162 +0x570
+go/types.(*Checker).collectObjects.func1({0x194b1c0?, 0xe7fa90fddd0})
+	go/types/resolver.go:274 +0x125
+go/types.(*Checker).walkDecl(0xe7fa95b2e00, {0x1954d70?, 0xe7fa8dc54c0}, 0xe7fa9e9d2d8)
+	go/types/decl.go:373 +0x48a
+go/types.(*Checker).walkDecls(...)
+	go/types/decl.go:360
+go/types.(*Checker).collectObjects(0xe7fa95b2e00)
+	go/types/resolver.go:261 +0x6a5
+go/types.(*Checker).checkFiles(0xe7fa95b2e00, {0xe7fa8fe3d60?, 0x814445?, 0x26232a0?})
+	go/types/check.go:525 +0x208
+go/types.(*Checker).Files(0xe7fa8ede8d0?, {0xe7fa8fe3d60?, 0xe7fa8fba0c0?, 0x9?})
+	go/types/check.go:491 +0x75
+github.com/myshra777-ai/garuda/internal/analyzer.AnalyzeWorkspaceWithOptions({0x1958500, 0x2670880}, 0xe7fa90048d0, {{0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, ...}, ...})
+	github.com/myshra777-ai/garuda/internal/analyzer/workspace_analyzer.go:298 +0x2d58
+main.handleAnalyze({0x7fff61ba6d83, 0x1})
+	github.com/myshra777-ai/garuda/cmd/garuda/analyze.go:421 +0xb25
+main.init.func8(0xe7fa8f3e600?, {0xe7fa90160e0?, 0x4?, 0x1782173?})
+	github.com/myshra777-ai/garuda/cmd/garuda/analyze.go:57 +0x65
+github.com/spf13/cobra.(*Command).execute(0x262e780, {0xe7fa9016070, 0x7, 0x7})
+	github.com/spf13/cobra@v1.10.2/command.go:1019 +0xafb
+github.com/spf13/cobra.(*Command).ExecuteC(0x263b680)
+	github.com/spf13/cobra@v1.10.2/command.go:1148 +0x465
+github.com/spf13/cobra.(*Command).Execute(...)
+	github.com/spf13/cobra@v1.10.2/command.go:1071
+main.main()
+	github.com/myshra777-ai/garuda/cmd/garuda/main.go:17 +0x1f

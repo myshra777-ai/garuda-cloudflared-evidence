@@ -1,0 +1,18 @@
+A: PAUSED ~/garuda-worktrees/cloudflare-eval/harness/run-live/state/runs/run_06f278aae3134154/manifest.json
+Traceback (most recent call last):
+  File "~/garuda-worktrees/cloudflare-eval/harness/handoff_live.py", line 98, in <module>
+    b = orch.execute_run(task="", adapter=codex, resume_manifest_path=a.manifest_path)
+  File "~/garuda-worktrees/harness-tokens/harness/runner.py", line 738, in execute_run
+    res = adapter.run_attempt(
+        workdir=workdir,
+    ...<5 lines>...
+        timeout_seconds=self.config.budgets.max_seconds,
+    )
+  File "~/garuda-worktrees/harness-tokens/harness/adapters/cli_adapter.py", line 427, in run_attempt
+    broker.check_capability(Capability.WRITE, rel_path)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/garuda-worktrees/harness-tokens/harness/broker.py", line 136, in check_capability
+    raise CapabilityDenied(
+        f"WRITE denied for '{rel}': outside declared task scope {self.policy.allowed_write_globs!r}."
+    )
+harness.errors.CapabilityDenied: WRITE denied for 'edgediscovery/dial.go': outside declared task scope ('prechecks/**', 'crypto/**').

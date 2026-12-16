@@ -1,0 +1,6 @@
+curl: (22) The requested URL returned error: 401
+curl: (22) The requested URL returned error: 401
+[5/7] POST /webhooks/github (invalid HMAC must be rejected with 401)
+  ✓ Invalid webhook signature rejected (HTTP 401)
+[6/7] POST /api/v1/approvals & STALE binding check (Teams T3)
+curl: (22) The requested URL returned error: 403

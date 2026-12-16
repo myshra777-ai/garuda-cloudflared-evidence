@@ -1,0 +1,11 @@
+revision               outcome  policy   net-new  violations
+2026/12/16 09:51:00 Running migrations...
+2026/12/16 09:51:03 Migrations completed successfully.
+head                   REVIEW   ALLOW    0        
+2026/12/16 09:51:31 Running migrations...
+2026/12/16 09:51:33 Migrations completed successfully.
+synthetic-violation    BLOCK    BLOCK    1        ['[cf-crypto-single-source-of-truth:BLOCK] claim REFERENCES: probeTLSConfig -> CurveID']
+2026/12/16 09:52:02 Running migrations...
+2026/12/16 09:52:05 Migrations completed successfully.
+control                REVIEW   ALLOW    0        
+full JSON: ~/.cache/gotmp/tmp.teOggjrG57/*.json

@@ -1,0 +1,8 @@
+# SYNTHETIC: Garuda-owned sandbox ownership map for this demo only.
+# cloudflare/cloudflared publishes no CODEOWNERS; these teams are invented
+# and do not describe how Cloudflare is organised.
+*                 @garuda-sandbox/tunnel-maintainers
+/crypto/          @garuda-sandbox/crypto-owners
+/prechecks/       @garuda-sandbox/connectivity
+/supervisor/      @garuda-sandbox/connectivity
+/features/        @garuda-sandbox/tunnel-maintainers

@@ -1,0 +1,60 @@
+{
+  "agent": {
+    "adapter": "codex-cli",
+    "model": "codex-mini-latest",
+    "provider": "openai"
+  },
+  "attempts_used": 3,
+  "base_commit": "2206516c3b693357d101b9a4b7a1e39c11cc265c",
+  "budget_usage": {
+    "elapsed_seconds": 31.377363220002735,
+    "retries_used": 1,
+    "tokens_used": 1220,
+    "tool_calls_used": 2
+  },
+  "candidate_commit": "543651c653e17f6483ce6456dbdbc0b51f2566c7",
+  "changed_files": [
+    "prechecks/probes.go"
+  ],
+  "constraints": [],
+  "decisions": [
+    "Prechecks probe offers X25519MLKEM768 first and falls back to P-256; strict PQ mode offers only X25519MLKEM768.",
+    "Kept the inherited curve order; submitting for validation.",
+    "Curve selection is delegated to crypto/ per cloudflared AGENTS.md; the PQ preference comes from crypto/, not prechecks/."
+  ],
+  "failures": [],
+  "garuda": {
+    "briefing_watermark": "",
+    "checkpoint_id": "chk_cf_pq_probe",
+    "graph_fingerprint": "",
+    "task_id": "gtask_cf_pq_probe"
+  },
+  "lease_fencing_token": 2,
+  "manifest_digest": "sha256:87e3b8fee3cf79909a1a6b22c985797c7120e13fc17546f98e55e859dd7d175e",
+  "pending_work": [],
+  "policy_set_hash": "",
+  "reviewer_signals": [],
+  "run_id": "run_066f75f058434b60",
+  "schema_version": 1,
+  "status": "PR_OPEN",
+  "task": "Make the prechecks TLS probe prefer the hybrid post-quantum curve",
+  "validation": [
+    {
+      "analysis_id": "d2bea85437f13322c692509cea50fa28a3722908c564b5b6cb061bfa1c5bb25f",
+      "artifact": "sha256:669a9a7db67f9a791c9081cd299ca8580c2b3fc274ad2422ec02377a0d7eb45c",
+      "commit": "543651c653e17f6483ce6456dbdbc0b51f2566c7",
+      "created_at": "2026-12-16T04:18:36.526462Z",
+      "details": {
+        "adr_contradictions": 0,
+        "affected_entities": 12,
+        "evidence_coverage": {
+          "changed_files_analyzed": 1,
+          "changed_files_total": 1,
+          "file_classes": {
+            "production_source": [
+              "prechecks/probes.go"
+            ]
+          },
+          "gaps": [],
+          "graph_available": true,
+          "impacted_entities": 12,

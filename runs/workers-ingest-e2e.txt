@@ -1,0 +1,16 @@
+1. Forged signature is rejected at the edge and never queued
+  PASS worker status (401)
+2. Valid signed delivery is queued, forwarded and recorded by Teams
+  PASS worker status (202)
+  PASS repo connected in Teams (['garuda-sandbox/edge-demo'])
+3. Teams is down: the Worker still accepts, retries, and delivers when Teams returns
+  PASS worker status while Teams down (202)
+  PASS repo connected after recovery (['garuda-sandbox/after-outage', 'garuda-sandbox/edge-demo'])
+  PASS forged delivery never reached Teams (0)
+
+Worker queue log:
+  {"forwarded":"d-valid","event":"installation","status":202,"attempt":1}
+  {"retry":"d-outage","error":"Error: Network connection lost.","attempt":1}
+  {"retry":"d-outage","error":"Error: Network connection lost.","attempt":2}
+  {"forwarded":"d-outage","event":"installation","status":202,"attempt":3}
+RESULT: 6 passed, 0 failed

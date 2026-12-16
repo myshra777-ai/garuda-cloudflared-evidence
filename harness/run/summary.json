@@ -1,0 +1,40 @@
+{
+  "run_id": "run_1b7fd19eda0d4acc",
+  "after_claude": "PAUSED",
+  "after_codex": "BLOCKED",
+  "handoff_manifest": "~/garuda-worktrees/cloudflare-eval/harness/run/state/runs/run_1b7fd19eda0d4acc/manifest.json",
+  "final_manifest": "~/garuda-worktrees/cloudflare-eval/harness/run/state/runs/run_1b7fd19eda0d4acc/manifest.json",
+  "journal": "~/garuda-worktrees/cloudflare-eval/harness/run/state/runs/run_1b7fd19eda0d4acc/journal.jsonl",
+  "garuda_checks": [
+    {
+      "candidate": "cf09ff84a12e6ad4259adc897ac9798f2ec3cc6c",
+      "outcome": "BLOCK",
+      "policy": "BLOCK",
+      "net_new": 1,
+      "baseline": 24,
+      "violations": [
+        "[cf-crypto-single-source-of-truth:BLOCK] claim REFERENCES: probeTLSConfig -> CurveID"
+      ]
+    },
+    {
+      "candidate": "cf09ff84a12e6ad4259adc897ac9798f2ec3cc6c",
+      "outcome": "BLOCK",
+      "policy": "BLOCK",
+      "net_new": 1,
+      "baseline": 24,
+      "violations": [
+        "[cf-crypto-single-source-of-truth:BLOCK] claim REFERENCES: probeTLSConfig -> CurveID"
+      ]
+    },
+    {
+      "candidate": "cf09ff84a12e6ad4259adc897ac9798f2ec3cc6c",
+      "outcome": "BLOCK",
+      "policy": "BLOCK",
+      "net_new": 1,
+      "baseline": 24,
+      "violations": [
+        "[cf-crypto-single-source-of-truth:BLOCK] claim REFERENCES: probeTLSConfig -> CurveID"
+      ]
+    }
+  ]
+}

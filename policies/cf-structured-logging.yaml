@@ -1,0 +1,25 @@
+# Derived from cloudflare/cloudflared AGENTS.md @ 2206516c, lines 245 and 267.
+# Always: "Use github.com/rs/zerolog for all logging". Never: "Use fmt.Print* instead of
+# structured logging".
+id: cf-no-fmt-print-logging
+version: v1
+title: "Use zerolog, not fmt.Print* (cloudflared AGENTS.md)"
+description: |
+  Production code must log through zerolog. Existing fmt.Print* calls are pre-existing
+  debt; a change must not add new ones.
+priority: 100
+language: go
+authority: "cloudflare/cloudflared AGENTS.md (documented rule, not a Garuda demo rule)"
+scope:
+  domain: logging
+when:
+  - type: claim_exists
+    params:
+      claim_type: CALLS
+      from_name_pattern: '^github\.com/cloudflare/cloudflared/'
+      to_name_pattern: '^fmt\.(Print|Printf|Println)$'
+then:
+  decision: BLOCK
+  reason: |
+    fmt.Print* used for output in production code. AGENTS.md "Never Do": "Use fmt.Print*
+    instead of structured logging"; use github.com/rs/zerolog.
